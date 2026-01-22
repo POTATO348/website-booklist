@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Website Booklist</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+  font-family: 'Segoe UI', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #fff;
+}
+
+.container {
+  width: 100%;
+  max-width: 650px;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(15px);
+  border-radius: 20px;
+  padding: 25px;
+  box-shadow: 0 25px 45px rgba(0,0,0,0.4);
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+input, .addBtn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  outline: none;
+  font-size: 1rem;
+  margin-bottom: 12px;
+}
+
+.addBtn {
+  background: linear-gradient(135deg, #00c6ff, #0072ff);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.addBtn:hover {
+  opacity: 0.9;
+}
+
+h2 {
+  margin: 25px 0 15px;
+}
+
+ul {
+  list-style: none;
+}
+
+/* ===== CARD ===== */
+li {
+  display: flex;
+  gap: 15px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 18px;
+  margin-bottom: 15px;
+  overflow: hidden; /* IMPORTANT */
+}
+
+/* Image */
+img {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: 18px 0 0 18px;
+  flex-shrink: 0;
+}
+
+/* Content */
+.content {
+  flex: 1;
+  padding: 14px 14px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Title */
+a {
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  margin-bottom: 12px;
+  word-break: break-word;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+/* FULL WIDTH DELETE */
+.delete {
+  width: 100%;
+  border: none;
+  margin-top: auto;
+  padding: 12px;
+  background: linear-gradient(135deg, #ff416c, #ff4b2b);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  border-radius: 0 0 18px 0;
+}
+
+.delete:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 480px) {
+  .container {
+    border-radius: 0;
+    min-height: 100vh;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Website Booklist</h1>
+
+  <input type="url" id="url" placeholder="Paste website link..." />
+  <button class="addBtn" id="addBtn">Add to Booklist</button>
+
+  <h2>Saved Websites</h2>
+  <ul id="bookmarkList"></ul>
+</div>
+
+<script>
+const urlInput = document.getElementById('url');
+const addBtn = document.getElementById('addBtn');
+const list = document.getElementById('bookmarkList');
+
+let booklist = JSON.parse(localStorage.getItem('booklist')) || [];
+
+function render() {
+  list.innerHTML = '';
+  booklist.forEach((b, i) => {
+    const li = document.createElement('li');
+
+    if (b.cover) {
+      const img = document.createElement('img');
+      img.src = b.cover;
+      li.appendChild(img);
+    }
+
+    const content = document.createElement('div');
+    content.className = 'content';
+
+    const link = document.createElement('a');
+    link.href = b.url;
+    link.target = '_blank';
+    link.textContent = b.title || b.url;
+
+    const del = document.createElement('button');
+    del.className = 'delete';
+    del.textContent = 'Delete';
+    del.onclick = () => {
+      booklist.splice(i, 1);
+      localStorage.setItem('booklist', JSON.stringify(booklist));
+      render();
+    };
+
+    content.appendChild(link);
+    content.appendChild(del);
+
+    li.appendChild(content);
+    list.appendChild(li);
+  });
+}
+
+async function getPreview(url) {
+  try {
+    const res = await fetch(`https://api.microlink.io?url=${encodeURIComponent(url)}`);
+    const data = await res.json();
+    if (data.status === 'success') {
+      return {
+        title: data.data.title || '',
+        cover: data.data.image?.url || ''
+      };
+    }
+  } catch {}
+  return { title: '', cover: '' };
+}
+
+addBtn.onclick = async () => {
+  const url = urlInput.value.trim();
+  if (!url) return alert('Enter a URL');
+
+  try { new URL(url); }
+  catch { return alert('Invalid URL'); }
+
+  const preview = await getPreview(url);
+
+  booklist.push({
+    url,
+    title: preview.title,
+    cover: preview.cover
+  });
+
+  localStorage.setItem('booklist', JSON.stringify(booklist));
+  render();
+  urlInput.value = '';
+};
+
+render();
+</script>
+
+</body>
+</html>
